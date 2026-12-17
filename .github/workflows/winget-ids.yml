@@ -1,0 +1,41 @@
+name: Validate winget IDs
+
+on:
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-applications:
+    name: Validate application IDs
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Check that every application ID exists in winget
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Import-Module ./WinConfig.psm1 -Force
+          if (-not (Test-WinGetInstallation)) {
+              if (-not (Install-WinGet)) {
+                  throw 'WinGet is not available on this runner.'
+              }
+          }
+          $applications = @(Get-ApplicationList -Path ./apps.psd1)
+          $missing = @()
+          foreach ($application in $applications) {
+              Write-Host "Checking $($application.Id)..."
+              $null = & winget show --id $application.Id --exact --source winget --disable-interactivity --accept-source-agreements 2>&1
+              if ($LASTEXITCODE -ne 0) {
+                  $missing += "$($application.Name) ($($application.Id))"
+              }
+          }
+          if ($missing.Count -gt 0) {
+              throw "Unknown winget IDs: $($missing -join ', ')"
+          }
+          Write-Host "All $($applications.Count) application IDs exist in winget."
