@@ -14,6 +14,9 @@ jobs:
   lint-and-test:
     name: Lint and test (${{ matrix.shell }})
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
     strategy:
       fail-fast: false
       matrix:
@@ -24,7 +27,6 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
       - name: Install PowerShell modules
-        shell: ${{ matrix.shell }}
         run: |
           $ErrorActionPreference = 'Stop'
           $required = @{
@@ -41,7 +43,6 @@ jobs:
               }
           }
       - name: Run PSScriptAnalyzer
-        shell: ${{ matrix.shell }}
         run: |
           $ErrorActionPreference = 'Stop'
           Import-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -ErrorAction Stop
@@ -51,7 +52,6 @@ jobs:
               throw "PSScriptAnalyzer reported $($results.Count) issue(s)."
           }
       - name: Run Pester tests
-        shell: ${{ matrix.shell }}
         run: |
           $ErrorActionPreference = 'Stop'
           Import-Module Pester -RequiredVersion 5.9.2 -ErrorAction Stop
